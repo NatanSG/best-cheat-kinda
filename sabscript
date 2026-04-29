@@ -1,0 +1,174 @@
+--====================================================
+-- ZYQREN HUB [V24.1]
+-- Community Edition | Clean UI
+-- Discord: discord.gg/TEbKXxke
+--====================================================
+
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local CoreGui = game:GetService("CoreGui")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local LP = Players.LocalPlayer
+
+-- CONFIGURATION
+local toggleKey = Enum.KeyCode.P
+local cheats = {
+    FastSteal = {enabled = false, val = 0},
+    Speed = {enabled = false, val = 28},
+    Xray = {enabled = false, val = 0.8},
+    PlayerESP = {enabled = false, val = 0},
+    Float = {enabled = false, val = 0}
+}
+
+--====================
+-- SYSTEM LOGIC
+--====================
+
+-- Player ESP
+local function createESP(plr)
+    if plr == LP then return end
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "HubESP"; highlight.FillTransparency = 0.5; highlight.OutlineTransparency = 0
+    highlight.FillColor = Color3.fromRGB(0, 255, 150)
+    
+    RunService.Heartbeat:Connect(function()
+        if cheats.PlayerESP.enabled and plr.Character then
+            highlight.Parent = plr.Character; highlight.Enabled = true
+        else
+            highlight.Enabled = false
+        end
+    end)
+end
+for _, p in pairs(Players:GetPlayers()) do createESP(p) end
+Players.PlayerAdded:Connect(createESP)
+
+-- Main Engine
+local floatPart = nil
+RunService.Heartbeat:Connect(function()
+    -- Speed
+    if cheats.Speed.enabled and LP.Character and LP.Character:FindFirstChild("HumanoidRootPart") then
+        local root, hum = LP.Character.HumanoidRootPart, LP.Character:FindFirstChildOfClass("Humanoid")
+        if hum and hum.MoveDirection.Magnitude > 0 then
+            root.Velocity = Vector3.new(hum.MoveDirection.X * cheats.Speed.val, root.Velocity.Y, hum.MoveDirection.Z * cheats.Speed.val)
+        end
+    end
+
+    -- Float Platform
+    if cheats.Float.enabled and LP.Character and LP.Character:FindFirstChild("HumanoidRootPart") then
+        if not floatPart or not floatPart.Parent then
+            floatPart = Instance.new("Part", Workspace); floatPart.Size = Vector3.new(7, 1, 7)
+            floatPart.Transparency = 0.5; floatPart.Color = Color3.fromRGB(0, 150, 255)
+            floatPart.Anchored = true; floatPart.CanCollide = true; floatPart.Name = "HubPlatform"
+        end
+        floatPart.CFrame = LP.Character.HumanoidRootPart.CFrame * CFrame.new(0, -3.5, 0)
+    else
+        if floatPart then floatPart:Destroy(); floatPart = nil end
+    end
+
+    -- X-Ray System (Integrated)
+    local Plots = Workspace:FindFirstChild("Plots")
+    if Plots then
+        for _, Plot in ipairs(Plots:GetChildren()) do
+            local dec = Plot:FindFirstChild("Decorations")
+            if dec then
+                for _, Part in ipairs(dec:GetDescendants()) do
+                    if Part:IsA("BasePart") then
+                        Part.Transparency = cheats.Xray.enabled and cheats.Xray.val or 0
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- Fast Steal Utility
+task.spawn(function()
+    while true do
+        if cheats.FastSteal.enabled then
+            for _, v in pairs(Workspace:GetDescendants()) do
+                if v:IsA("ProximityPrompt") then v.HoldDuration = 0; v.RequiresLineOfSight = false end
+            end
+        end
+        task.wait(0.5)
+    end
+end)
+
+--====================
+-- UI FRAMEWORK
+--====================
+local MainGui = Instance.new("ScreenGui", CoreGui); MainGui.Name = "ZyqrenHubV24"
+
+-- Welcome Splash
+local function welcome()
+    local Splash = Instance.new("Frame", MainGui)
+    Splash.Size = UDim2.fromOffset(300, 100); Splash.Position = UDim2.new(0.5, -150, 0.45, -50)
+    Splash.BackgroundColor3 = Color3.fromRGB(15, 15, 15); Splash.BackgroundTransparency = 1
+    Instance.new("UICorner", Splash)
+    
+    local txt = Instance.new("TextLabel", Splash)
+    txt.Size = UDim2.new(1, 0, 1, 0); txt.BackgroundTransparency = 1; txt.TextTransparency = 1
+    txt.Text = "ZYQREN HUB V24.1\nCLEAN EDITION"; txt.TextColor3 = Color3.new(1, 1, 1); txt.Font = Enum.Font.GothamBold; txt.TextSize = 20
+
+    TweenService:Create(Splash, TweenInfo.new(0.5), {BackgroundTransparency = 0.1}):Play()
+    TweenService:Create(txt, TweenInfo.new(0.5), {TextTransparency = 0}):Play()
+    task.delay(2, function()
+        TweenService:Create(Splash, TweenInfo.new(0.5), {BackgroundTransparency = 1}):Play()
+        TweenService:Create(txt, TweenInfo.new(0.5), {TextTransparency = 1}):Play()
+        task.wait(0.5); Splash:Destroy()
+    end)
+end
+
+-- Main Menu
+local main = Instance.new("Frame", MainGui)
+main.Size = UDim2.fromOffset(260, 360); main.Position = UDim2.new(0, 30, 0.5, -180)
+main.BackgroundColor3 = Color3.fromRGB(12, 12, 12); main.Visible = false
+Instance.new("UICorner", main); local mStroke = Instance.new("UIStroke", main); mStroke.Thickness = 2.5
+
+local title = Instance.new("TextLabel", main)
+title.Size = UDim2.new(1, 0, 0, 45); title.Text = "ZYQREN HUB [V24]"; title.Font = Enum.Font.BuilderSansExtraBold; title.TextSize = 18; title.BackgroundTransparency = 1
+
+local container = Instance.new("ScrollingFrame", main)
+container.Size = UDim2.new(1, -20, 1, -85); container.Position = UDim2.new(0, 10, 0, 50); container.BackgroundTransparency = 1; container.ScrollBarThickness = 0
+Instance.new("UIListLayout", container).Padding = UDim.new(0, 8)
+
+local disc = Instance.new("TextLabel", main)
+disc.Size = UDim2.new(1, 0, 0, 20); disc.Position = UDim2.new(0,0,1,-22); disc.BackgroundTransparency = 1; disc.Text = "discord.gg/TEbKXxke"; disc.TextColor3 = Color3.new(0.4,0.4,0.4); disc.TextSize = 12
+
+-- Button Logic
+local function addBtn(name, text)
+    local b = Instance.new("TextButton", container)
+    b.Size = UDim2.new(1, 0, 0, 40); b.BackgroundColor3 = Color3.fromRGB(25, 25, 25); b.Text = text .. ": OFF"
+    b.Font = Enum.Font.BuilderSansBold; b.TextSize = 13; b.TextColor3 = Color3.fromRGB(200, 200, 200)
+    Instance.new("UICorner", b); local s = Instance.new("UIStroke", b); s.Color = Color3.fromRGB(45, 45, 45)
+    
+    b.MouseButton1Click:Connect(function()
+        cheats[name].enabled = not cheats[name].enabled
+        b.Text = text .. (cheats[name].enabled and ": ON" or ": OFF")
+        s.Color = cheats[name].enabled and Color3.fromRGB(0, 255, 150) or Color3.fromRGB(45, 45, 45)
+    end)
+end
+
+addBtn("FastSteal", "FAST STEAL")
+addBtn("Speed", "SPEED BYPASS")
+addBtn("Xray", "PLOT X-RAY")
+addBtn("PlayerESP", "PLAYER ESP")
+addBtn("Float", "FLOAT PLATFORM")
+
+-- Visuals & Input
+local h = 0
+RunService.Heartbeat:Connect(function()
+    h = (h + 0.005) % 1; mStroke.Color = Color3.fromHSV(h, 0.7, 1); title.TextColor3 = mStroke.Color
+end)
+
+UIS.InputBegan:Connect(function(i, g) if not g and i.KeyCode == toggleKey then main.Visible = not main.Visible end end)
+local d, ds, sp
+title.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then d = true ds = i.Position sp = main.Position end end)
+UIS.InputChanged:Connect(function(i) if d and i.UserInputType == Enum.UserInputType.MouseMovement then
+    local delta = i.Position - ds; main.Position = UDim2.new(sp.X.Scale, sp.X.Offset + delta.X, sp.Y.Scale, sp.Y.Offset + delta.Y)
+end end)
+UIS.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then d = false end end)
+
+welcome()
